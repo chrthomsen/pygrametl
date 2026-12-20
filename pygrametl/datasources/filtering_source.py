@@ -1,9 +1,6 @@
-"""A module for Jython emulating (a small part of) CPython's multiprocessing.
-With this, pygrametl can be made to use multiprocessing, but actually use
-threads when used from Jython (where there is no GIL).
-"""
+"""This module contains the FilteringSource class."""
 
-# Copyright (c) 2011-2020, Aalborg University (pygrametl@cs.aau.dk)
+# Copyright (c) 2009-2023, Aalborg University (pygrametl@cs.aau.dk)
 # All rights reserved.
 
 # Redistribution and use in source and binary forms, with or without
@@ -27,27 +24,23 @@ threads when used from Jython (where there is no GIL).
 # OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-from threading import Thread
 
-from pygrametl.jythonsupport import Value
+class FilteringSource(object):
+    """A source that applies a filter to another source"""
 
-# Needed for both pip2 and pip3 to be supported
-try:
-    from Queue import Queue
-except ImportError:
-    from queue import Queue
+    def __init__(self, source, filter=bool):
+        """Arguments:
 
-# NOTE: This module is made for Jython.
+        - source: the source to filter
+        - filter: a callable f(row). If the result is a True value,
+          the row is passed on. If not, the row is discarded.
+          Default: bool, i.e., Python's standard boolean conversion which
+          removes empty rows.
+        """
+        self.__source = source
+        self.__filter = filter
 
-__all__ = ["JoinableQueue", "Process", "Queue", "Value"]
-
-
-class Process(Thread):
-    pid = "<n/a>"
-    daemon = property(Thread.isDaemon, Thread.setDaemon)
-    name = property(Thread.getName, Thread.setName)
-
-
-class JoinableQueue(Queue):
-    def close(self):
-        pass
+    def __iter__(self):
+        for row in self.__source:
+            if self.__filter(row):
+                yield row
